@@ -13,8 +13,16 @@ For a build with Python bundled, sign in to GitHub and open a successful [Test a
 
 ## Using the dashboard
 
+Use the sidebar or the menu button on smaller screens. **Settings** follows the system appearance by default and also offers light and dark modes.
+
+- **Wi-Fi health** estimates radio link quality from available signal and signal-to-noise measurements. Select **How it works** to see the formula. **Diagnostics** flags weak signals, missing identifiers and shared channels.
+- **Live Monitor** switches between RSSI and noise, signal-to-noise ratio, transmit rate and adapter quality. Some metrics depend on the adapter.
+- **Comparison** compares a saved baseline with the current reading. Save it from Overview before moving the router.
+- **Channel Analyzer** groups scan results by band and channel. **Mesh & Roaming** lists radios with the same visible network name and recent changes of access point. A shared name alone does not prove mesh membership.
+- **Signal Map** lets you select a measured point from the walk test. **Reports** summarizes the current session before export.
+
 - **Overview** shows the latest 120 readings. Choose a 2, 5 or 10 second interval. A signal of −50 dBm is stronger than −75 dBm. The transmit rate describes the wireless link. Use **Run speed test** for a separate estimate of internet download speed.
-- **Networks** starts a scan on demand. Search by name or BSSID and filter by band. The counts show access points on each primary channel. They cannot measure traffic or account for every overlapping channel.
+- **Wi-Fi Scanner** starts a scan on demand. Search by name or BSSID and filter by band. The counts show access points on each primary channel. They cannot measure traffic or account for every overlapping channel.
 - **Walk test** records the latest RSSI at a grid position. Pause at each spot until the next reading, enter an optional room name and click the grid. Green starts at −67 dBm, amber at −75 dBm. Red means weaker. Use **Undo last** to remove a misplaced mark.
 - **Export JSON** saves readings, access point changes, scan results, walk points and the latest speed result. Reloading the page clears the session.
 

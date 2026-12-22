@@ -9,42 +9,65 @@
 <script src="/ui.js" defer></script>
 </head>
 <body>
-<header><div class="wrap row">
-<h1><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#5df1c5"/><path d="M7 14Q18 4 29 14M11 19Q18 12 25 19M15 24Q18 21 21 24" stroke="#092328" fill="none" stroke-width="3" stroke-linecap="round"/></svg>WiFi Analysis</h1>
-<div class="row"><button id="save">Export JSON</button><button id="quit">Quit</button></div>
-</div></header>
-<main class="wrap">
-<nav><button class="active" data-page="overview">Overview</button><button data-page="nearby">Networks</button><button data-page="walk">Walk test</button></nav>
-<div class="row heading"><div><small id="status" role="status">Connecting</small><h2 id="ssid">Reading Wi-Fi…</h2></div>
-<div class="row"><select id="interval" aria-label="Sample interval"><option value="2">Every 2s</option><option value="5">Every 5s</option><option value="10">Every 10s</option></select><button id="pause">Pause</button></div></div>
+<aside id="sidebar"><h1><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#5df1c5"/><path d="M7 14Q18 4 29 14M11 19Q18 12 25 19M15 24Q18 21 21 24" stroke="#092328" fill="none" stroke-width="3" stroke-linecap="round"/></svg>WiFi Analysis</h1>
+<nav><h4>Monitor</h4>
+<button data-page="overview"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Overview</button>
+<button data-page="monitor"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Live Monitor</button>
+<button data-page="nearby"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9q9-9 18 0 M6 13q6-6 12 0 M9 17q3-3 6 0 M12 20h.1"/></svg>Wi-Fi Scanner</button>
+<button data-page="spectrum"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20h18 M5 16v-5 M10 16V4 M15 16V8 M20 16v-3"/></svg>Channel Analyzer</button>
+<h4>Tools</h4>
+<button data-page="speedtest"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 18a10 10 0 1 1 18 0z M12 14l5-6"/></svg>Speed Test</button>
+<button data-page="checks"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5z M8 11l3 3 5-6"/></svg>Diagnostics</button>
+<button data-page="walk"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 21l4-7-3-4 3-5 4 6h4 M4 12l2-5 6-2 M12 14l5 3 1 5 M14 2h.1"/></svg>Walk Test</button>
+<button data-page="coverage"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3z M9 2v17 M15 5v17"/></svg>Signal Map</button>
+<button data-page="mesh"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M2 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M16 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M6 15l5-7 M13 8l5 7 M8 18h8"/></svg>Mesh & Roaming</button>
+<h4>Session</h4>
+<button data-page="compare"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h7v16H3z M14 4h7v16h-7z"/></svg>Comparison</button>
+<button data-page="reports"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 2h10l5 5v15H5z M14 2v6h6 M9 12h7 M9 16h5"/></svg>Reports</button>
+<button data-page="settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h9m4 0h5 M3 12h3m4 0h11 M3 18h11m4 0h3 M12 4h4v4h-4z M6 10h4v4H6z M14 16h4v4h-4z"/></svg>Settings</button>
+</nav><button id="quit">Quit application</button></aside>
+<main>
+<header><div class="row"><button id="menu" aria-label="Toggle navigation" aria-expanded="false">☰</button><h2 id="title">Overview</h2></div>
+<div class="row"><span id="status" role="status">Connecting</span><select id="interval" aria-label="Sample interval"><option value="2">Every 2s</option><option value="5">Every 5s</option><option value="10">Every 10s</option></select><button id="pause">Pause</button><button id="save">Export JSON</button></div></header>
+<div class="wrap">
 <p id="notice" role="alert" hidden></p>
-<section id="overview">
+<div class="row actions" data-pages="overview"><div><h2>Network overview</h2><span id="updated"></span></div>
+<div class="row"><button data-go="speedtest">Speed test</button><button data-go="checks">Diagnostics</button><button id="baseline">Save baseline</button><button class="primary" id="quickScan">Scan networks</button></div></div>
+<div class="top" data-pages="overview monitor">
+<article><div class="row"><h3>Wi-Fi health</h3><button id="formula" class="link">How it works</button></div>
+<div class="health"><div id="ring"><div><strong id="score">—</strong>of 100</div></div>
+<div id="meters"></div></div><b id="summary"></b></article>
+<article><div class="row"><h3>Current connection</h3><b id="ssid">Reading Wi-Fi…</b></div>
 <div class="cards">
-<article>Signal strength<strong id="signal">—</strong><span id="grade">Waiting for data</span></article>
-<article>Transmit rate<strong id="rate">—</strong>Wi-Fi link speed</article>
-<article>Channel<strong id="channel">—</strong><span id="band">Band unavailable</span></article>
-<article>Signal to noise<strong id="snr">—</strong><span id="noise">Noise unavailable</span></article>
-</div>
-<div class="split">
-<article><div class="row"><h3>Signal history</h3><span id="range"></span></div>
-<canvas id="chart" aria-label="Signal strength history in dBm"></canvas>
-<div class="row"><span id="average">No samples yet</span><button id="reset">Clear history</button></div></article>
-<article class="test"><h3>Internet download</h3><strong id="speed">—</strong><span id="latency">No test yet</span>
-<p>Downloads 10 MB from Cloudflare. Your public IP will be visible to the service.</p><button class="primary" id="run">Run speed test</button></article>
-</div>
-<article><h3>Connection details</h3><p id="details"></p><div id="events"></div></article>
-</section>
-<section id="nearby" hidden>
-<article><div class="row"><h3>Nearby access points</h3><button class="primary" id="scan">Scan networks</button></div>
+<div>Signal strength<strong id="signal">—</strong></div>
+<div>Noise floor<strong id="floor">—</strong></div>
+<div>Signal to noise<strong id="snr">—</strong></div>
+<div>Band<strong id="band">—</strong></div>
+<div>Channel<strong id="channel">—</strong></div>
+<div>Transmit rate<strong id="rate">—</strong></div>
+</div><div id="details"></div></article></div>
+<div class="pair" data-pages="overview">
+<article><div class="row"><h3>Channel overview</h3><button class="link" data-go="spectrum">Analyze →</button></div><p id="channelNote"></p><div id="shortlist"></div></article>
+<article><div class="row"><h3>Diagnostic alerts</h3><button class="link" data-go="checks">View details →</button></div><div id="alerts"></div></article></div>
+<article data-pages="overview monitor"><div class="row"><h3>Signal history</h3><div class="row"><span id="range"></span><select id="series" aria-label="Chart metric"><option value="signal">RSSI & noise</option><option value="snr">SNR</option><option value="rate">Transmit rate</option><option value="quality">Adapter quality</option></select></div></div>
+<canvas id="chart" aria-label="Live signal history"></canvas><div class="row"><span id="average"></span><button id="reset">Clear history</button></div></article>
+<div data-pages="speedtest" class="pair"><article class="test"><h3>Internet download</h3><strong id="speed">—</strong><span id="latency">No test yet</span>
+<p>Downloads 10 MB from Cloudflare. Your public IP will be visible to the service.</p><button class="primary" id="run">Run speed test</button></article><article><h3>Reading the result</h3><p>The download measures the active internet route, which can include Ethernet or a VPN. Response time includes connection setup.</p><p>Compare results in different rooms with the same connection and no other large downloads.</p><button data-go="monitor">Check wireless link</button></article></div>
+<article data-pages="checks"><h3>Connection checks</h3><div id="diagnostics"></div><p>Checks use local measurements only. Run a separate download test to check internet throughput.</p><button data-go="speedtest">Open speed test</button></article>
+<article data-pages="nearby spectrum mesh"><div class="row"><h3>Nearby access points</h3><button class="primary" id="scan">Scan networks</button></div>
 <p id="scanInfo" role="status">Scan to compare nearby signals. A scan can briefly affect your connection.</p>
-<div class="filters"><input id="search" placeholder="Search network or BSSID" aria-label="Search networks"><select id="filter" aria-label="Frequency band"><option value="">All bands</option><option>2.4</option><option>5</option><option>6</option></select></div>
-<div id="channels"></div><div class="scroll"><table><thead><tr><th>Network</th><th>BSSID</th><th>Band</th><th>Channel</th><th>Signal</th></tr></thead><tbody id="rows"></tbody></table></div></article>
-</section>
-<section id="walk" hidden>
-<article><h3>Compare locations</h3><p>Stand still at each spot. Click the grid to mark your position and save the current signal. The grid represents your space, with no estimated coverage between points.</p>
-<input id="room" maxlength="50" placeholder="Location name (optional)" aria-label="Location name">
-<div class="split"><div id="map"></div><div><div class="row"><h3>Measurements</h3><button id="undo">Undo last</button></div><p id="hint" role="status"></p><div id="points"></div></div></div></article>
-</section>
-<footer>Session only · Network names and device addresses excluded from exports. Location labels are included.</footer>
-</main>
+<div id="spectrumView" data-pages="spectrum"><h3>Access points per primary channel</h3><div id="bars"></div><p>Bars count visible radios, including your own. Channel width, interference and airtime are not measured.</p></div>
+<div data-pages="nearby"><div class="filters"><input id="search" placeholder="Search network or BSSID" aria-label="Search networks"><select id="filter" aria-label="Frequency band"><option value="">All bands</option><option>2.4</option><option>5</option><option>6</option></select></div>
+<div id="channels"></div><div class="scroll"><table><thead><tr><th>Network</th><th>BSSID</th><th>Band</th><th>Channel</th><th>Signal</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+<div data-pages="mesh"><h3>Access points sharing this network name</h3><div id="nodes"></div><h3>Recent connection changes</h3><div id="events"></div></div></article>
+<article data-pages="walk coverage"><h3 id="walkHeading">Compare locations</h3><p data-pages="walk">Stand still at each spot. Click the grid to mark your position and save the current signal. The grid represents your space, with no estimated coverage between points.</p>
+<p data-pages="coverage">Measured points only. Select a marker to see its reading. <button data-go="walk">Add measurements</button></p><input data-pages="walk" id="room" maxlength="50" placeholder="Location name (optional)" aria-label="Location name">
+<div class="split"><div id="map"></div><div><div class="row"><h3>Measurements</h3><button data-pages="walk" id="undo">Undo last</button></div><p id="hint" role="status"></p><div id="points"></div></div></div><p id="mapStats"></p></article>
+<article data-pages="compare"><div class="row"><h3>Baseline vs. current connection</h3><button id="replace">Save current baseline</button></div><p id="comparison"></p><div id="diff"></div></article>
+<article data-pages="reports"><h3>Session report</h3><div id="report"></div><p>JSON excludes network names and BSSIDs. Location labels and timestamps are included.</p><button class="primary" id="download">Export JSON</button></article>
+<article data-pages="settings"><h3>Appearance</h3><p><label>Color scheme <select id="theme"><option value="auto">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></p>
+<h3>Sampling</h3><p>Choose the interval in the toolbar. The chart keeps up to 120 readings. Nearby networks are scanned only on demand.</p><h3>Privacy</h3><p>Reloading clears this session. Export your report before leaving. Quit stops the local server.</p></article>
+<footer>Local session · Export before closing to keep your readings.</footer>
+</div></main>
+<dialog id="explain"><h3>Wi-Fi health score</h3><p>Each available measure gets a score from 0 to 100. The result is their rounded average.</p><p>Signal scales linearly from −90 to −50 dBm. If RSSI is missing, adapter quality is used instead. Signal to noise scales from 5 to 35 dB. Values outside each range are capped.</p><p>This estimate describes the radio link only. It does not measure internet speed or reliability.</p><form method="dialog"><button class="primary">Close</button></form></dialog>
 </body></html>
