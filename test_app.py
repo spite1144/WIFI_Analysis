@@ -21,6 +21,12 @@ class RadioTests(unittest.TestCase):
         self.assertEqual(radio.BSS.frequency.offset, 92)
         self.assertEqual(radio.Connection.tx.offset, 584)
 
+    def test_channel_width(self):
+        self.assertEqual(radio.operation_width(bytes([61,2,36,1])),40)
+        self.assertEqual(radio.operation_width(bytes([192,3,1,42,50])),160)
+        self.assertEqual(radio.operation_width(bytes([192,3,1,42,0])),80)
+        self.assertIsNone(radio.operation_width(bytes([192,3,1])))
+
     def test_network_name(self):
         name = radio.SSID()
         self.assertIsNone(name.text())

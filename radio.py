@@ -32,7 +32,13 @@ def mac(scan):
         channel = send(obj, "wlanChannel")
         band = send(channel, "channelBand", c.c_long)
         noise = send(obj, "noiseMeasurement", c.c_long)
-        return dict(name=string(obj, "ssid"), id=string(obj, "bssid"),
+        phy=send(obj,"activePHYMode",c.c_long) if live else None
+        security=send(obj,"security",c.c_long) if live else None
+        return dict(width={1:20,2:40,3:80,4:160,5:320}.get(send(channel,"channelWidth",c.c_long)),
+                    phy={1:"802.11a",2:"802.11b",3:"802.11g",4:"Wi-Fi 4",5:"Wi-Fi 5",6:"Wi-Fi 6",7:"Wi-Fi 7"}.get(phy),
+                    security={0:"Open",1:"WEP",2:"WPA",3:"WPA mixed",4:"WPA2",5:"Personal",6:"Dynamic WEP",7:"WPA Enterprise",8:"WPA mixed Enterprise",9:"WPA2 Enterprise",10:"Enterprise",11:"WPA3",12:"WPA3 Enterprise",13:"WPA3 transition",14:"OWE",15:"OWE transition"}.get(security),
+                    country=string(obj,"countryCode"), interface=string(obj,"interfaceName") if live else None,
+                    name=string(obj, "ssid"), id=string(obj, "bssid"),
                     signal=send(obj, "rssiValue", c.c_long) or None,
                     noise=noise if noise and noise < 0 else None,
                     channel=send(channel, "channelNumber", c.c_long),
@@ -75,7 +81,8 @@ class SSID(c.Structure):
 class Connection(c.Structure):
     _fields_ = [("state", U), ("mode", U), ("profile", c.c_uint16 * 256),
                 ("ssid", SSID), ("kind", U), ("mac", MAC), ("phy", U),
-                ("index", U), ("quality", U), ("rx", U), ("tx", U)]
+                ("index", U), ("quality", U), ("rx", U), ("tx", U),
+                ("secure",U), ("one_x",U), ("auth",U), ("cipher",U)]
 
 
 class BSS(c.Structure):
@@ -99,6 +106,30 @@ def frequency(khz):
         if low <= mhz <= high:
             return band, (mhz-base)//5
     return None, None
+
+
+def operation_width(data):
+    offset=0
+    width=None
+    while offset+2<=len(data):
+        tag,size=data[offset:offset+2]
+        offset+=2
+        payload=data[offset:offset+size]
+        if len(payload)!=size:
+            break
+        offset+=size
+        if tag==61 and size>=2 and width is None:
+            width=40 if payload[1]&3 in (1,3) else 20
+        if tag==192 and size>=3:
+            if payload[0]==1:
+                if payload[2] and abs(payload[1]-payload[2])!=8:
+                    return None
+                width=160 if payload[2] else 80
+            elif payload[0]==2:
+                width=160
+            elif payload[0]==3:
+                return None
+    return width
 
 
 def windows(scan):
@@ -139,7 +170,11 @@ def windows(scan):
             rows = []
             for item in (BSS*count).from_address(data.value+8):
                 band, channel = frequency(item.frequency)
-                rows.append(dict(name=item.ssid.text(), id=bytes(item.mac).hex(":"),
+                start=c.addressof(item)+item.offset
+                width=None
+                if item.length and item.offset>=c.sizeof(BSS) and start+item.length<=data.value+size:
+                    width=operation_width(c.string_at(start,item.length))
+                rows.append(dict(width=width,name=item.ssid.text(), id=bytes(item.mac).hex(":"),
                                  signal=item.rssi or None, band=band, channel=channel))
             return rows
         if not active:
@@ -158,7 +193,11 @@ def windows(scan):
             raise RuntimeError("Connection details unavailable.")
         channel = query(8, U)
         rssi = query(0x10000102, c.c_int32)
-        return dict(name=link.ssid.text(), id=bytes(link.mac).hex(":"),
+        auth={1:"Open",2:"Shared key",3:"WPA Enterprise",4:"WPA",6:"WPA2 Enterprise",
+              7:"WPA2",8:"WPA3 Enterprise",9:"WPA3",10:"OWE",11:"WPA3 Enterprise"}
+        return dict(security=auth.get(link.auth) if link.auth!=1 or not link.secure else "Protected",
+                    phy={7:"Wi-Fi 4",8:"Wi-Fi 5",10:"Wi-Fi 6",11:"Wi-Fi 7"}.get(link.phy),
+                    rx=link.rx/1000 or None,name=link.ssid.text(), id=bytes(link.mac).hex(":"),
                     signal=rssi.value if rssi and rssi.value < 0 else None,
                     quality=link.quality, channel=channel.value if channel else None,
                     band=None, rate=link.tx/1000 or None)

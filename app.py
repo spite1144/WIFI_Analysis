@@ -3,8 +3,7 @@ import argparse
 import json
 import secrets
 import threading
-import time
-import urllib.request
+import diagnostics
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -17,20 +16,20 @@ SCAN = threading.Lock()
 TEST = threading.Lock()
 
 
-def download():
-    size = 10_000_000
-    url = f"https://speed.cloudflare.com/__down?bytes={size}"
-    start = time.monotonic()
-    with urllib.request.urlopen(url, timeout=12) as response:
-        first = time.monotonic()
-        total = 0
-        while total < size:
-            block = response.read(min(65536, size-total))
-            if not block or time.monotonic()-start > 30:
-                raise RuntimeError("Incomplete download. Try again later.")
-            total += len(block)
-    return dict(mbps=round(total*8/1e6/(time.monotonic()-start), 1),
-                delay=round((first-start)*1000))
+STORE_LOCK = threading.Lock()
+
+
+def dispatch(path, data):
+    if path in ("/live","/scan"):
+        return sample(path=="/scan")
+    if path=="/download":
+        return diagnostics.transfer(data)
+    if path=="/save":
+        return diagnostics.save(data)
+    if path=="/load":
+        file=diagnostics.STATE
+        return json.loads(file.read_text(encoding="utf-8")) if file.is_file() else {}
+    return diagnostics.check(path[1:],data)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -41,12 +40,12 @@ class Handler(BaseHTTPRequestHandler):
         if isinstance(data, dict) or isinstance(data, list):
             data = json.dumps(data).encode()
         self.send_response(code)
-        self.send_header("Content-Type", kind+"; charset=utf-8")
+        self.send_header("Content-Type", kind if kind=="image/png" else kind+"; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Security-Policy",
                          "default-src 'self'; style-src 'self' 'unsafe-inline'; "
-                         "frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
+                         "frame-ancestors 'none'; img-src 'self' blob: data:; base-uri 'none'; object-src 'none'")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
@@ -68,17 +67,30 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.valid() or self.headers.get("X-Session") != TOKEN:
             return self.reply({}, code=403)
+        if self.path == "/floor.pdf":
+            try:
+                length = int(self.headers.get("Content-Length",0))
+                if not 0 < length <= 15_000_000:
+                    return self.reply({},code=413)
+                image = diagnostics.render_pdf(self.rfile.read(length))
+            except Exception:
+                return self.reply({},code=422)
+            return self.reply(image,"image/png")
         if self.path == "/quit":
             self.reply({})
             threading.Thread(target=self.server.shutdown, daemon=True).start()
             return
-        if self.path not in ("/live", "/scan", "/download"):
+        if self.path not in ("/live", "/scan", "/download","/info","/ping","/dns","/trace","/lan","/save","/load"):
             return self.reply({}, code=404)
-        lock = {"/scan": SCAN, "/download": TEST}.get(self.path)
+        lock = {"/scan": SCAN, "/save": STORE_LOCK, "/load": STORE_LOCK, "/live": None, "/info": None}.get(self.path, TEST)
         if lock and not lock.acquire(False):
             return self.reply(dict(error="Already running. Try again shortly."), code=409)
         try:
-            result = download() if self.path == "/download" else sample(self.path == "/scan")
+            length = int(self.headers.get("Content-Length",0))
+            if not 0 <= length <= 2000000:
+                raise RuntimeError("Session too large. Export or clear old snapshots.")
+            data = json.loads(self.rfile.read(length)) if length else {}
+            result = dispatch(self.path, data)
         except RuntimeError as exc:
             result = dict(error=str(exc))
         except Exception:

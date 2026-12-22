@@ -70,3 +70,36 @@ footer{font-size:12px}
 @media(max-width:1130px){.cards>div{padding:9px}strong{font-size:20px}.health{gap:10px}.wrap{padding:15px}}
 @media(max-width:1020px){aside{display:none;box-shadow:4px 0 24px #0002}aside.open{display:flex}main{margin:0}#menu{display:block}}
 @media(max-width:760px){.top,.pair,.split{grid-template-columns:minmax(0,1fr)}header{padding:10px 13px}.wrap{padding:12px}.top article:first-child{order:2}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.row{gap:6px}article{padding:14px}header .row:last-child{width:100%}header button,header select{font-size:12px;padding:6px}#status{padding:4px;font-size:11px}.actions button{flex:1 0 42%}.actions .row{width:100%}.health{gap:20px}#save{display:none}}
+.foot{margin-top:auto;padding:14px 10px;font-size:12px;color:var(--sub);border-top:1px solid var(--edge)}
+#quit{margin-top:6px}#pill{color:var(--sub);font-size:12px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#readouts{grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}
+#readouts strong,#ranking strong,#walkMetrics strong{font-size:17px}
+.filters{align-items:center}.filters label{max-width:100%}
+input[type=number]{width:85px}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:390px;overflow:auto}
+#toast{position:fixed;bottom:16px;right:16px;background:var(--ink);color:var(--panel);padding:12px 18px;border-radius:12px;z-index:4;max-width:86vw}
+#bars,#timeline,#archive,#speedHistory,#points,#surveyTable,#events{max-height:360px;overflow:auto}
+.planBox{overflow:auto;padding:15px;min-width:0}
+#map{width:100%;background-size:10% 10%;isolation:isolate}
+#map>*{position:absolute}
+#map canvas{inset:0;width:100%;height:100%;pointer-events:none}
+#map .room{background:#1184ec14;border:1px dashed #2382dc;color:var(--ink);pointer-events:none;overflow:hidden}
+#map .router{transform:translate(-50%,-50%);background:#1d487d;color:white;font-size:11px;border-radius:4px;padding:3px;pointer-events:none}
+#map button{z-index:1;font-weight:600}
+#map button:hover{color:black;outline:2px solid var(--blue)}
+#apLegend,#walkMetrics,#nodes,#speedDetails,#local,#remote{overflow-wrap:anywhere}
+#surveyTable{overflow:auto}
+#ranking>div{cursor:pointer;border:1px solid var(--edge)}
+#ranking>div.selected{border-color:var(--blue);background:var(--active)}
+#blocks{display:flex;flex-wrap:wrap;gap:6px}
+#blocks .selected{background:var(--active);color:var(--blue)}
+#blocks .dfs{border-bottom:3px solid var(--warn)}
+#route{font:12px monospace}
+@media(max-width:1250px){#pill{display:none}}
+@media(max-width:760px){#copy,#refresh{display:none}.filters>*{max-width:100%}#ranking{grid-template-columns:1fr}}
+@media print{body{background:#fff;color:#111}body>*{display:none!important}body>pre{display:block!important;overflow:visible;max-height:none;white-space:pre-wrap}}
+@media print{
+  body>pre{font:11pt/1.5 system-ui;white-space:normal}
+  body>pre h1{margin:0 0 8pt;color:#11539f;font-size:22pt}
+  body>pre h2{font-size:14pt;margin:14pt 0 6pt;color:#145490;break-after:avoid}
+  body>pre div{border-bottom:1px solid #ddd;padding:3pt 0;break-inside:avoid}
+}
