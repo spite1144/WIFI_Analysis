@@ -192,24 +192,22 @@ WINDOWS_PDF = r"""
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $null = [Windows.Data.Pdf.PdfDocument, Windows.Data.Pdf, ContentType=WindowsRuntime]
-$null = [Windows.Storage.StorageFile, Windows.Storage, ContentType=WindowsRuntime]
-$null = [Windows.Storage.Streams.IRandomAccessStream, Windows.Storage.Streams, ContentType=WindowsRuntime]
-function Wait-Result($operation, $type) {
-    $method = [System.WindowsRuntimeSystemExtensions].GetMethods() |
-      Where-Object { $_.Name -eq 'AsTask' -and $_.IsGenericMethod -and
+$inputStream = [System.IO.WindowsRuntimeStreamExtensions]::AsRandomAccessStream([IO.File]::OpenRead([IO.Path]::GetFullPath('plan.pdf')))
+$outputStream = [System.IO.WindowsRuntimeStreamExtensions]::AsRandomAccessStream([IO.File]::OpenWrite([IO.Path]::GetFullPath('page.png')))
+$method = [System.WindowsRuntimeSystemExtensions].GetMethods() |
+    Where-Object { $_.Name -eq 'AsTask' -and $_.IsGenericMethod -and
         $_.GetParameters().Count -eq 1 -and $_.GetGenericArguments().Count -eq 1 -and
         $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' } |
-      Select-Object -First 1
-    $method.MakeGenericMethod($type).Invoke($null,@($operation)).GetAwaiter().GetResult()
-}
-$inputFile = Wait-Result ([Windows.Storage.StorageFile]::GetFileFromPathAsync([IO.Path]::GetFullPath('plan.pdf'))) ([Windows.Storage.StorageFile])
-$pdf = Wait-Result ([Windows.Data.Pdf.PdfDocument]::LoadFromFileAsync($inputFile)) ([Windows.Data.Pdf.PdfDocument])
+    Select-Object -First 1
+$load = [Windows.Data.Pdf.PdfDocument]::LoadFromStreamAsync($inputStream)
+$task = $method.MakeGenericMethod([Windows.Data.Pdf.PdfDocument]).Invoke($null,@($load))
+$pdf = $task.GetAwaiter().GetResult()
 $page = $pdf.GetPage(0)
-$outputFile = Wait-Result ([Windows.Storage.StorageFile]::GetFileFromPathAsync([IO.Path]::GetFullPath('page.png'))) ([Windows.Storage.StorageFile])
-$stream = Wait-Result ($outputFile.OpenAsync([Windows.Storage.FileAccessMode]::ReadWrite)) ([Windows.Storage.Streams.IRandomAccessStream])
-[System.WindowsRuntimeSystemExtensions]::AsTask($page.RenderToStreamAsync($stream)).GetAwaiter().GetResult()
-$stream.Dispose()
+$render = $page.RenderToStreamAsync($outputStream)
+[System.WindowsRuntimeSystemExtensions]::AsTask($render).GetAwaiter().GetResult()
+$outputStream.Dispose()
 $page.Dispose()
+$inputStream.Dispose()
 """
 
 
@@ -226,7 +224,9 @@ def render_pdf(data):
             args=["powershell.exe","-NoProfile","-NonInteractive","-Command",WINDOWS_PDF]
         else:
             args=["/usr/bin/sips","-s","format","png","plan.pdf","--out","page.png"]
-        subprocess.run(args, cwd=root, timeout=18, check=True, capture_output=True)
+        process=subprocess.run(args, cwd=root, timeout=18, capture_output=True)
+        if process.returncode:
+            raise RuntimeError(process.stderr.decode(errors="replace")[:1200])
         if not 0 < output.stat().st_size <= 40_000_000:
             raise ValueError("Invalid output size")
         return output.read_bytes()
