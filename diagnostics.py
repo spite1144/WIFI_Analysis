@@ -204,7 +204,12 @@ $task = $method.MakeGenericMethod([Windows.Data.Pdf.PdfDocument]).Invoke($null,@
 $pdf = $task.GetAwaiter().GetResult()
 $page = $pdf.GetPage(0)
 $render = $page.RenderToStreamAsync($outputStream)
-[System.WindowsRuntimeSystemExtensions]::AsTask($render).GetAwaiter().GetResult()
+$action = [System.WindowsRuntimeSystemExtensions].GetMethods() |
+    Where-Object { $_.Name -eq 'AsTask' -and -not $_.IsGenericMethod -and
+        $_.GetParameters().Count -eq 1 -and
+        $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction' } |
+    Select-Object -First 1
+$action.Invoke($null,@($render)).GetAwaiter().GetResult()
 $outputStream.Dispose()
 $page.Dispose()
 $inputStream.Dispose()
