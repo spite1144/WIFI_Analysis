@@ -1,0 +1,26 @@
+name: Test and package
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m unittest -v
+      - run: node --check ui.js
+      - run: python -m pip install "pyinstaller>=6.12,<7"
+      - run: python -m PyInstaller --onefile --name WiFiAnalysis --add-data "ui.js:." --add-data "style.css:." --add-data "index.html:." app.py
+      - run: python smoke.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WiFiAnalysis-${{ runner.os }}-${{ runner.arch }}
+          path: dist/WiFiAnalysis*
+          if-no-files-found: error

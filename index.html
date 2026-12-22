@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="session" content="SESSION_TOKEN">
+<title>WiFi Analysis</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/ui.js" defer></script>
+</head>
+<body>
+<header><div class="wrap row">
+<h1><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#5df1c5"/><path d="M7 14Q18 4 29 14M11 19Q18 12 25 19M15 24Q18 21 21 24" stroke="#092328" fill="none" stroke-width="3" stroke-linecap="round"/></svg>WiFi Analysis</h1>
+<div class="row"><button id="save">Export JSON</button><button id="quit">Quit</button></div>
+</div></header>
+<main class="wrap">
+<nav><button class="active" data-page="overview">Overview</button><button data-page="nearby">Networks</button><button data-page="walk">Walk test</button></nav>
+<div class="row heading"><div><small id="status" role="status">Connecting</small><h2 id="ssid">Reading Wi-Fi…</h2></div>
+<div class="row"><select id="interval" aria-label="Sample interval"><option value="2">Every 2s</option><option value="5">Every 5s</option><option value="10">Every 10s</option></select><button id="pause">Pause</button></div></div>
+<p id="notice" role="alert" hidden></p>
+<section id="overview">
+<div class="cards">
+<article>Signal strength<strong id="signal">—</strong><span id="grade">Waiting for data</span></article>
+<article>Transmit rate<strong id="rate">—</strong>Wi-Fi link speed</article>
+<article>Channel<strong id="channel">—</strong><span id="band">Band unavailable</span></article>
+<article>Signal to noise<strong id="snr">—</strong><span id="noise">Noise unavailable</span></article>
+</div>
+<div class="split">
+<article><div class="row"><h3>Signal history</h3><span id="range"></span></div>
+<canvas id="chart" aria-label="Signal strength history in dBm"></canvas>
+<div class="row"><span id="average">No samples yet</span><button id="reset">Clear history</button></div></article>
+<article class="test"><h3>Internet download</h3><strong id="speed">—</strong><span id="latency">No test yet</span>
+<p>Downloads 10 MB from Cloudflare. Your public IP will be visible to the service.</p><button class="primary" id="run">Run speed test</button></article>
+</div>
+<article><h3>Connection details</h3><p id="details"></p><div id="events"></div></article>
+</section>
+<section id="nearby" hidden>
+<article><div class="row"><h3>Nearby access points</h3><button class="primary" id="scan">Scan networks</button></div>
+<p id="scanInfo" role="status">Scan to compare nearby signals. A scan can briefly affect your connection.</p>
+<div class="filters"><input id="search" placeholder="Search network or BSSID" aria-label="Search networks"><select id="filter" aria-label="Frequency band"><option value="">All bands</option><option>2.4</option><option>5</option><option>6</option></select></div>
+<div id="channels"></div><div class="scroll"><table><thead><tr><th>Network</th><th>BSSID</th><th>Band</th><th>Channel</th><th>Signal</th></tr></thead><tbody id="rows"></tbody></table></div></article>
+</section>
+<section id="walk" hidden>
+<article><h3>Compare locations</h3><p>Stand still at each spot. Click the grid to mark your position and save the current signal. The grid represents your space, with no estimated coverage between points.</p>
+<input id="room" maxlength="50" placeholder="Location name (optional)" aria-label="Location name">
+<div class="split"><div id="map"></div><div><div class="row"><h3>Measurements</h3><button id="undo">Undo last</button></div><p id="hint" role="status"></p><div id="points"></div></div></div></article>
+</section>
+<footer>Session only · Network names and device addresses excluded from exports. Location labels are included.</footer>
+</main>
+</body></html>
